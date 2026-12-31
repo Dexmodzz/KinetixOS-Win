@@ -1,0 +1,16 @@
+# Registri dei build (contengono percorsi del PC)
+Logs/
+
+# Troppo grandi per GitHub o di terzi: il builder li recupera da solo
+Apps/
+Tools/
+
+# Aggiornamenti Microsoft: si scaricano dal Catalogo (vedi README)
+Updates/*
+!Updates/.gitkeep
+
+*.iso
+*.wim
+*.esd
+*.msu
+*.part

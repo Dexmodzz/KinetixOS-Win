@@ -1,0 +1,89 @@
+COME CREARE LA ISO KINETIXOS-WIN SU UN ALTRO PC
+=======================================
+
+1. COSA COPIARE
+---------------
+Basta copiare questa cartella (KinetixOS-win). Può stare in qualunque percorso,
+per esempio C:\KinetixOS-win oppure D:\Progetti\KinetixOS-win.
+
+  Necessari:
+    Crea-ISO-KinetixOS.cmd       trascina qui sopra la ISO originale di Windows 11
+    Build-KinetixOS.ps1       crea la ISO (processo nascosto + finestra con l'avanzamento)
+    Apply-KinetixOS.ps1      tutte le modifiche (app, Edge, OneDrive, servizi, registro, Defender)
+    New-DualSource.ps1       crea le due versioni "Defender Off" e "Defender On"
+    OfflineReg.cs            serve ad Apply-KinetixOS per modificare il registro dell'immagine
+    TweakPlan.json           elenco delle modifiche di registro, servizi e attività
+    autounattend.xml         installazione guidata (lingua, disco, utente locale)
+    Set-OobeLocale.ps1       tastiera e formato scelti all'inizio dell'installazione
+    Tools\oscdimg.exe        crea la ISO avviabile (preso da Windows ADK)
+    Tools\wimlib\            dà i nomi alle due versioni Defender Off/On (preso da NTLite)
+
+  Consigliati / facoltativi:
+    Apps\                    installer di Brave e rustyfiles (se mancano, lo script li scarica da solo)
+    Updates\                 aggiornamento cumulativo .msu da integrare (vedi punto 4)
+    KinetixOS-win-26H2.xml      preset per chi vuole usare NTLite a mano
+
+  Si possono NON copiare:
+    Logs\                    registri delle creazioni precedenti
+    Vecchi\                  versioni superate degli script
+
+
+2. COSA SERVE SUL PC
+--------------------
+  - Windows 10 o 11 con permessi di amministratore (la richiesta compare da sola).
+  - Circa 40 GB liberi su C: (cartella temporanea C:\KinetixOSWork, creata e cancellata
+    da sola).
+  - La ISO originale di Windows 11 26H2 scaricata dal sito Microsoft.
+  - Internet: solo se manca qualcosa da scaricare (Brave, rustyfiles, ADK, NTLite).
+
+  Windows ADK e NTLite NON servono se la cartella Tools è presente.
+  Se Tools manca, lo script cerca i programmi installati e, se non ci sono,
+  li installa da solo con winget:
+    - Windows ADK, solo la parte "Deployment Tools" (contiene oscdimg)
+    - NTLite (contiene wimlib)
+  Se winget non c'è (Windows molto vecchio), installali a mano:
+    Windows ADK: https://learn.microsoft.com/windows-hardware/get-started/adk-install
+    NTLite:      https://www.ntlite.com
+
+
+3. COME SI CREA LA ISO
+----------------------
+  1. Trascina la ISO originale su Crea-ISO-KinetixOS.cmd
+     (oppure fai doppio clic e sceglila).
+  2. Conferma la richiesta di amministratore.
+  3. Aspetta: 40-80 minuti (di più se c'è un aggiornamento da integrare).
+     Puoi cliccare nella finestra o chiuderla: il lavoro continua lo stesso.
+  4. La nuova ISO viene creata accanto all'originale, con il nome KinetixOS-win.iso.
+     La ISO originale non viene mai modificata.
+  Se qualcosa va storto la creazione si ferma da sola: il motivo è nell'ultimo
+  file in Logs\ (righe con ERRORE).
+
+
+4. AGGIORNAMENTI MENSILI DENTRO LA ISO
+--------------------------------------
+  Ora Updates\ contiene l'aggiornamento di dicembre 2026:
+    windows11.0-kb5043080-x64_....msu   pacchetto di base (checkpoint)
+    windows11.0-kb5143899-x64_....msu   aggiornamento di dicembre (build 26300.10253)
+
+  Quando esce un nuovo aggiornamento:
+  1. Vai su https://www.catalog.update.microsoft.com
+  2. Cerca: Cumulative Update for Windows 11 Version 26H2 x64
+     Prendi quello del mese più recente, NON "Preview", NON ".NET", NON "Dynamic".
+  3. Premi Download: scarica TUTTI i file .msu che compaiono (di solito 2).
+  4. Svuota Updates\ e mettici i nuovi file.
+  5. Ricrea la ISO.
+  Il build controlla la firma Microsoft di ogni file e integra quello con il
+  numero KB più alto. Se Updates\ è vuota, la ISO resta alla build originale.
+
+
+5. PROVARE LA ISO IN VIRTUALBOX
+-------------------------------
+  Quando crei la macchina virtuale spunta "Skip Unattended Installation":
+  la ISO ha già il suo autounattend.xml e quello di VirtualBox va in conflitto
+  (errore VERR_ALREADY_EXISTS).
+
+
+6. CONSIGLIO
+------------
+  Tieni uno zip di questa cartella (senza Logs e Vecchi) e, a parte, la ISO
+  originale di Windows 11.

@@ -1,0 +1,63 @@
+WINDOWS 11 KINETIXOS-WIN CON NTLITE - COME RIFARLO SU UN'ALTRA ISO
+====================================================================
+
+COSA SERVE
+- Questa cartella, copiata SEMPRE in C:\KinetixOS-win (il preset la cerca li').
+- NTLite installato (serve anche la sua libreria wimlib).
+- Una ISO ufficiale di Windows 11.
+
+FILE DELLA CARTELLA
+- KinetixOS-win-26H2.xml   preset NTLite (copialo in C:\Program Files\NTLite\Presets)
+- Apply-KinetixOS.ps1   lo script che NTLite esegue su ogni immagine
+- OfflineReg.cs         modulo per scrivere il registro dell'immagine
+- TweakPlan.json        le 387 modifiche di registro, 29 servizi, 21 attivita, 10 comandi
+- New-DualSource.ps1    prepara la cartella sorgente con le versioni Defender Off / On
+- Logs\                 log di ogni esecuzione
+
+COSA FA LO SCRIPT (su ogni versione)
+- Rimuove le app inutili (resta lo Store), Edge (resta WebView2) e OneDrive
+  (cancella OneDriveSetup.exe, toglie l'avvio automatico, policy di blocco, niente voce in Esplora file).
+- Servizi e telemetria ridotti, piu tutte le modifiche di registro di TweakPlan.json.
+- Meno RAM e processi: servizi svchost raggruppati, TrkWks spento, IA/Recall/Copilot spenti.
+- Menu Start dei nuovi utenti: solo Esplora file, Impostazioni, Store, Gestione attivita,
+  Pannello di controllo; suggerimenti spenti. ("Informazioni di base" resta in "Tutte le app":
+  fa parte del pacchetto del menu Start e non si puo togliere senza rischi.)
+- Aggiornamenti di Windows e dei driver bloccati con le policy (lo Store funziona).
+- Solo "Defender Off": servizi Defender spenti, notifiche e icona tolte, app Sicurezza di Windows
+  non installata per i nuovi utenti (DISM non permette di rimuoverla: viene "deprovisionata").
+
+PROCEDURA
+1. PowerShell come amministratore:
+   powershell -ExecutionPolicy Bypass -File C:\KinetixOS-win\New-DualSource.ps1 -IsoPath "PERCORSO\della.iso" -Destination "C:\W11XL\Source2" -Version 26H2
+   (-Destination deve essere una cartella nuova/vuota; -Edition di default "Windows 11 Pro")
+2. NTLite: Aggiungi > Cartella immagine > scegli la cartella di -Destination.
+3. Primo giro: carica "... - Defender Off", doppio clic sul preset KinetixOS-win-26H2,
+   Applica: Salva immagine SI, Crea ISO NO. Elabora.
+4. Secondo giro: carica "... - Defender On", stesso preset,
+   Applica: Salva immagine SI, Crea ISO SI. Elabora.
+   La ISO va in C:\Users\Administrator\Desktop\windows11\KinetixOS-win.iso
+   (cambiala in NTLite > Applica se non vuoi sovrascrivere quella vecchia).
+5. Controlla Logs\Full-*.log: due log, entrambi con "COMPLETATO senza errori."
+
+SENZA NTLITE - MODO PIU' SEMPLICE
+- Trascina la ISO sopra Crea-ISO-KinetixOS.cmd (oppure doppio clic e scegli la ISO).
+- Conferma la richiesta dei permessi di amministratore.
+- La nuova ISO viene creata accanto all'originale: KinetixOS-win.iso
+- La ISO originale viene montata solo in lettura e smontata subito dopo la copia: non viene mai modificata.
+
+SENZA NTLITE (tutto automatico, da PowerShell)
+- Serve Windows ADK con "Deployment Tools" (per oscdimg) e circa 40 GB liberi.
+- PowerShell come amministratore:
+  powershell -ExecutionPolicy Bypass -File C:\KinetixOS-win\Build-KinetixOS.ps1 -IsoPath "PERCORSO\della.iso" -OutIso "PERCORSO\nuova.iso"
+  Opzioni: -Version 26H2, -Edition "Windows 11 Pro", -WorkDir C:\KinetixOSWork, -SkipResetBase
+- Fa da solo: due versioni Defender Off/On, modifiche, pulizia WinSxS, ricompressione,
+  ISO avviabile BIOS+UEFI con controllo dell'avvio. Log in Logs\Build-*.log.
+- Senza NTLite manca wimlib: nel Setup le due versioni potrebbero chiamarsi entrambe
+  "Windows 11 Pro" (la prima e' Defender Off, la seconda Defender On).
+
+CON UNA VERSIONE DI WINDOWS DIVERSA DA 26H2
+- In Apply-KinetixOS.ps1 cambia '26H2' nella riga TargetReleaseVersionInfo
+  (blocca gli aggiornamenti a quella versione).
+- Le app con nome uguale vengono rimosse; quelle assenti sono saltate senza errori;
+  le app NUOVE di una versione futura NON vengono rimosse: aggiungile alla lista $Appx.
+- Lo script si ferma al primo errore e lo scrive nel log: in quel caso non creare la ISO.
